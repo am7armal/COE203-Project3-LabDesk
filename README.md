@@ -1,96 +1,211 @@
-# labdesk: Lab Equipment Lending App
 
-A command-line app for a lab's equipment desk. It keeps track of **members**,
-**items** and **loans** in a SQLite database. It supports full CRUD, checks
-business rules before lending, and prints alerts for overdue loans and low stock.
+# LabDesk – Laboratory Equipment Lending Management System
 
-Everything is in one file, `labdesk.py`, which uses only the Python standard
-library. You need Python 3.10+, plus `pytest` if you want to run the tests.
+## 1. Project Overview
 
-## Files
+LabDesk is a command-line application developed using Python and SQLite to manage laboratory equipment lending.
 
-| File | What it is |
+The system helps laboratory staff manage members, equipment, borrowing operations, and returns. It also checks lending rules, updates equipment availability, and generates alerts for overdue loans and low stock.
+
+The project was developed collaboratively by a team of four students as part of COE203.
+
+## 2. Project Objectives
+
+- Manage laboratory members and their information.
+- Manage laboratory equipment and available quantities.
+- Record equipment borrowing and returning operations.
+- Prevent borrowing when lending rules are not satisfied.
+- Track loan due dates and overdue equipment.
+- Display alerts for low stock and overdue loans.
+- Store data persistently using an SQLite database.
+
+## 3. Project Structure
+
+The repository contains the following files and folders:
+
+| File or Folder | Description |
 |---|---|
-| `labdesk.py` | The app: database schema, the `LabDesk` class and the command line |
-| `test_labdesk.py` | 12 pytest tests |
-| `README.md` | This guide |
+| `labdesk.py` | Main application. Contains the database schema, LabDesk class, management operations, business rules, and command-line interface. |
+| `test_labdesk.py` | Contains 12 automated tests using pytest to check the main application features and business rules. |
+| `README.md` | Project documentation, installation instructions, commands, and system explanation. |
+| `contributions/` | Contains four Markdown files documenting the contributions of the four team members. |
+| `labdesk.db` | SQLite database file created when the application is initialized. It stores members, equipment, and loan records. |
 
-## Quick start
+## 4. Technologies Used
+
+- **Python 3.10+** – Main programming language.
+- **SQLite** – Database used to store application data.
+- **Argparse** – Used to create and manage command-line commands.
+- **Pytest** – Used to run automated tests.
+- **Python Standard Library** – Used for database operations, dates, and application functionality.
+
+## 5. Database Design
+
+The application uses three main database tables:
+
+### Members
+Stores information about laboratory members.
+
+- `id`: Unique member ID.
+- `name`: Member's full name.
+- `email`: Member's email address.
+- `loan_limit`: Maximum number of active loans allowed.
+
+### Items
+Stores laboratory equipment information.
+
+- `id`: Unique equipment ID.
+- `tag`: Unique equipment identifier.
+- `name`: Equipment name.
+- `total`: Total number of units.
+- `available`: Number of available units.
+
+### Loans
+Stores borrowing and returning records.
+
+- `id`: Unique loan ID.
+- `member_id`: ID of the member borrowing the equipment.
+- `item_id`: ID of the borrowed equipment.
+- `borrowed_on`: Borrowing date.
+- `due_on`: Return due date.
+- `returned_on`: Actual return date.
+
+## 6. Main Features
+
+### Member Management
+- Add new members.
+- List registered members.
+- Update member information.
+- Delete members when their loan history allows it.
+
+### Equipment Management
+- Add new laboratory equipment.
+- Display equipment records.
+- Update equipment information.
+- Delete equipment when its loan history allows it.
+- Track total and available quantities.
+
+### Borrowing and Returning
+- Borrow available equipment.
+- Record borrowing and due dates.
+- Return borrowed equipment.
+- Automatically update available quantities.
+
+### Alerts
+- Identify overdue loans.
+- Display low-stock equipment alerts.
+- Display late-return alerts.
+
+## 7. Business Rules
+
+The application applies several rules to protect the accuracy of the lending system:
+
+1. A member with overdue loans cannot borrow additional equipment.
+2. A member has a default loan limit of three active loans.
+3. Equipment cannot be borrowed when no units are available.
+4. A low-stock alert is generated when available quantity is one or less.
+5. A loan has a default borrowing period of seven days.
+6. Equipment quantity cannot be reduced below the number of units currently on loan.
+7. Members and equipment with loan history cannot be deleted.
+8. A loan cannot be returned more than once.
+9. Borrowing and returning operations update the related records using database transactions.
+
+## 8. Installation and Requirements
+
+Requirements:
+
+- Python 3.10 or newer.
+- Pytest for running the automated tests.
+
+The application uses Python's standard library and does not require additional packages to run its main features.
+
+To install pytest, run:
 
 ```bash
-python labdesk.py init                                   # create labdesk.db
+python -m pip install pytest
+```
+
+## 9. How to Run the Application
+
+Open a terminal in the project directory.
+
+### Step 1: Initialize the Database
+
+```bash
+python labdesk.py init
+```
+
+This creates and initializes the SQLite database.
+
+### Step 2: Add a Member
+
+```bash
 python labdesk.py member add "Deniz Kaya" deniz@uni.edu
+```
+
+### Step 3: Add Equipment
+
+```bash
 python labdesk.py item add OSC-01 "Oscilloscope" 1
+```
+
+### Step 4: Borrow Equipment
+
+```bash
 python labdesk.py borrow 1 OSC-01
+```
+
+### Step 5: View Loans
+
+```bash
+python labdesk.py loans
+```
+
+### Step 6: Return Equipment
+
+```bash
+python labdesk.py return 1
+```
+
+### Step 7: View Alerts
+
+```bash
 python labdesk.py alerts
-python -m pytest -q                                      # run the tests
 ```
 
-The data is saved in `labdesk.db`, so it's still there the next time you run
-the app. Use `--db other.db` to work with a different file, and
-`--today YYYY-MM-DD` to pretend it's another date (useful for showing overdue loans).
+## 10. Running Automated Tests
 
-## Data model
+The project includes 12 automated tests.
 
-```
-members                 loans                     items
---------                ---------                 --------
-id  (PK)  <-----+       id  (PK)          +---->  id  (PK)
-name            +-----  member_id (FK)    |       tag  (UNIQUE)
-email (UNIQUE)          item_id   (FK)  --+       name
-loan_limit              borrowed_on               total
-                        due_on                    available
-                        returned_on (NULL = still out)
+Run the tests using:
+
+```bash
+python -m pytest -q
 ```
 
-* A member can have many loans, and an item can appear in many loans.
-  The `loans` table links them, so no information is stored twice.
-* The database itself enforces the basic rules: `UNIQUE` emails and tags,
-  `CHECK (available BETWEEN 0 AND total)`, and foreign keys so every loan
-  points to a real member and a real item.
-* **Why SQLite?** There's one desk on one computer. No server is needed, and
-  the whole database is a single file that's easy to copy and back up.
+The tests cover:
 
-## Commands
+- Member management.
+- Equipment management.
+- Duplicate email prevention.
+- Borrowing and returning operations.
+- Equipment availability.
+- Loan limits.
+- Overdue borrowing restrictions.
+- Late-return alerts.
+- Prevention of double returns.
+- Equipment quantity restrictions.
+- Deletion restrictions.
+- Data persistence between runs.
 
-| Action | Members | Items | Loans |
-|---|---|---|---|
-| Create | `member add NAME EMAIL [--limit N]` | `item add TAG NAME QTY` | `borrow MEMBER_ID TAG [--days N]` |
-| Read | `member list` | `item list` | `loans [--open]` |
-| Update | `member update ID [--name] [--email] [--limit]` | `item update TAG [--name] [--qty]` | `return LOAN_ID` |
-| Delete | `member delete ID` | `item delete TAG` | — (kept as history) |
+## 11. Team Contributions
 
-Other commands: `init` and `alerts`.
+This project was developed collaboratively by four team members.
 
-## Business rules
+Each team member's contribution details are documented in a separate Markdown file inside the `contributions/` directory.
 
-1. A member with an **overdue** item can't borrow anything else.
-2. A member can't hold more items than their **loan limit** (default 3).
-3. An item can't be lent when **no units are available**.
-4. After a loan, if 1 or fewer units are left, you get a **LOW STOCK alert**.
-5. Returning after the due date gives a **LATE RETURN alert**.
-6. An item's total can't be set lower than the number currently on loan.
-7. A member or item with loan records **can't be deleted**, so the history is kept.
-8. Borrowing and returning each change two tables (the stock count and the
-   loan row) in a single **transaction**: both changes are saved, or neither is.
+## 12. Conclusion
 
-When a rule refuses an action, the app prints `REFUSED: ...` and exits with code 1.
+LabDesk provides a simple and organized solution for laboratory equipment lending management. It combines Python programming with SQLite database management to handle members, equipment, loans, returns, and alerts.
 
-## Example session
-
-```text
-$ python labdesk.py borrow 1 OSC-01
-Deniz borrowed OSC-01, due 2026-12-06. 0/1 left.
-ALERT: OSC-01 is low on stock (0 left).
-
-$ python labdesk.py borrow 2 OSC-01
-REFUSED: No OSC-01 units available.
-
-$ python labdesk.py --today 2026-12-09 alerts
-ALERT: OVERDUE: loan #1 - Deniz has OSC-01 (due 2026-12-06)
-ALERT: LOW STOCK: OSC-01 has 0/1 left
-
-$ python labdesk.py --today 2026-12-09 return 1
-Loan #1 returned.
-ALERT: returned 3 day(s) late.
-```
+The project demonstrates the practical use of object-oriented programming, database operations, command-line interfaces, business rules, and automated testing.
